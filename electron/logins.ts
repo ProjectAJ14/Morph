@@ -1,4 +1,4 @@
-import { execFile } from "child_process";
+import { ChildProcess, execFile } from "child_process";
 import { BrowserWindow, clipboard, ipcMain, safeStorage, shell, systemPreferences, WebContents } from "electron";
 import { listLogins, getLoginSecret, insertLogin, updateLogin, deleteLogin } from "./database";
 import { readConfig } from "./config";
@@ -82,19 +82,36 @@ pb.clearContents;
 pb.setStringForType($.NSString.alloc.initWithDataEncoding(d, $.NSUTF8StringEncoding), $.NSPasteboardTypeString);
 pb.setStringForType($(''), 'org.nspasteboard.ConcealedType');`;
 
+/** The in-flight concealed write; killed by clearIfOurs so it can't land after a clear. */
+let pendingWrite: ChildProcess | null = null;
+
 function copySecret(text: string): void {
   if (!IS_MAC) return copy(text);
   ours = text;
   const child = execFile("osascript", ["-l", "JavaScript", "-e", CONCEALED_WRITE], (err) => {
+    if (pendingWrite === child) pendingWrite = null;
+    if (ours !== text) {
+      // Cancelled, timed out or quit while the write was in flight: don't leave the secret behind.
+      if (clipboard.readText() === text) clipboard.clear();
+      return;
+    }
     if (!err) return;
     console.warn("[Morph] Concealed clipboard write failed, writing plain text:", err.message);
-    if (ours === text) clipboard.writeText(text);
+    clipboard.writeText(text);
   });
+  pendingWrite = child;
   child.stdin?.end(text);
+}
+
+/** True while `text` is the armed login's password: format:run must not send it to a provider or history. */
+export function isArmedSecret(text: string): boolean {
+  return !!armed && text === armed.password;
 }
 
 /** Empty the clipboard, but never something the user copied since. */
 function clearIfOurs(): void {
+  pendingWrite?.kill();
+  pendingWrite = null;
   if (ours && clipboard.readText() === ours) clipboard.clear();
   ours = "";
 }

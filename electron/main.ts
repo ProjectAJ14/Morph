@@ -15,7 +15,7 @@ import { getDb, insertRewrite, getHistory, deleteRewrite, clearHistory, closeDb 
 import { complete, PROVIDER_MODELS, PROVIDER_LABELS } from "./providers";
 import { writeFormatted } from "./clipboard-format";
 import { errorChain, issueUrl, Failure } from "./report";
-import { registerLoginIpc, disarm } from "./logins";
+import { registerLoginIpc, disarm, isArmedSecret } from "./logins";
 import { createTray, hidePopover, getPopover } from "./tray";
 import { startUpdates, checkForUpdates, getReadyVersion, installUpdate } from "./updates";
 
@@ -251,6 +251,10 @@ function setupIpcHandlers(): void {
       // read* looks identical from here, and that one is a bug.
       if (!input.trim()) {
         throw new Error("Clipboard is empty. Copy the message you want to format first.");
+      }
+      // A login's password is on the clipboard mid-sequence: never send it to a provider or history.
+      if (isArmedSecret(input)) {
+        throw new Error("The clipboard holds a saved login's password. Paste it or cancel the login first.");
       }
       const systemPrompt = config.prompts[target];
       const output = await complete(config, systemPrompt, input);
