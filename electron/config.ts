@@ -23,6 +23,8 @@ export interface MorphConfig {
   /** Blank lines (0-3) between blocks in the pasted HTML. Slack/Teams need one; plain Markdown none. */
   blockSpacing: Record<Target, number>;
   globalShortcut: string;
+  /** Logins: empty the clipboard this long after arming if the sequence isn't finished. */
+  loginClearSeconds: number;
   window: {
     width: number;
     height: number;
@@ -108,6 +110,7 @@ const DEFAULT_CONFIG: MorphConfig = {
   prompts: DEFAULT_PROMPTS,
   blockSpacing: { slack: 1, teams: 1, generic: 0 },
   globalShortcut: "CommandOrControl+Shift+M",
+  loginClearSeconds: 60,
   window: {
     width: 520,
     height: 480,

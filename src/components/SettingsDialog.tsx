@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAppStore } from "../stores/app-store";
 import { X, Check } from "lucide-react";
+import { LoginsTab } from "./LoginsTab";
 import { applyGround, readGround, type Ground } from "../lib/ground";
 import type { ProviderId, Target } from "../types/morph";
 
@@ -31,12 +32,13 @@ const TABS = [
   ["providers", "Providers"],
   ["prompts", "Prompts"],
   ["general", "General"],
+  ["logins", "Logins"],
 ] as const;
 
 type Tab = (typeof TABS)[number][0];
 
 export function SettingsDialog() {
-  const { settingsOpen, setSettingsOpen, config, loadConfig } = useAppStore();
+  const { settingsOpen, setSettingsOpen, config, loadConfig, settingsTab } = useAppStore();
   const [tab, setTab] = useState<Tab>("providers");
   const [activeProvider, setActiveProvider] = useState<ProviderId>("anthropic");
   const [keys, setKeys] = useState<Record<string, string>>({});
@@ -49,6 +51,7 @@ export function SettingsDialog() {
   const [promptTarget, setPromptTarget] = useState<Target>("slack");
   const [spacing, setSpacing] = useState<Record<string, number>>({});
   const [shortcut, setShortcut] = useState("");
+  const [clearSeconds, setClearSeconds] = useState(60);
   // The ground applies instantly and persists itself — it is not part of the
   // config payload, so it never waits on Save.
   const [ground, setGround] = useState<Ground>(readGround);
@@ -65,10 +68,16 @@ export function SettingsDialog() {
       setPrompts({ ...config.prompts });
       setSpacing({ ...config.blockSpacing });
       setShortcut(config.globalShortcut);
+      setClearSeconds(config.loginClearSeconds ?? 60);
       setGround(readGround());
       setError(null);
     }
   }, [settingsOpen, config]);
+
+  // "Manage logins" in the menu-bar popover lands here on the Logins tab.
+  useEffect(() => {
+    if (settingsOpen && TABS.some(([id]) => id === settingsTab)) setTab(settingsTab as Tab);
+  }, [settingsOpen, settingsTab]);
 
   if (!settingsOpen || !config) return null;
 
@@ -86,6 +95,7 @@ export function SettingsDialog() {
       await window.morph.setConfig({
         activeProvider,
         globalShortcut: shortcut,
+        loginClearSeconds: clearSeconds,
         prompts,
         blockSpacing: spacing,
         providers: Object.fromEntries(
@@ -324,6 +334,8 @@ export function SettingsDialog() {
               </div>
             </>
           )}
+
+          {tab === "logins" && <LoginsTab clearSeconds={clearSeconds} setClearSeconds={setClearSeconds} />}
 
           {error && (
             <div className="notice">

@@ -32,7 +32,26 @@ export interface MorphConfig {
   defaultPrompts: Record<Target, string>;
   blockSpacing: Record<Target, number>;
   globalShortcut: string;
+  loginClearSeconds: number;
   window: { width: number; height: number; x?: number; y?: number };
+}
+
+/** Never carries a password: those stay in the main process. */
+export interface LoginView {
+  id: number;
+  label: string;
+  username: string;
+}
+
+export interface LoginState {
+  loginId: number | null;
+  label: string;
+  username: string;
+  stage: "idle" | "username" | "password";
+  expiresAt: number;
+  durationSec: number;
+  /** auto: Morph sees the pastes. manual: no Accessibility, so the user clicks the login again for the password. */
+  mode: "auto" | "manual";
 }
 
 export interface MorphBridge {
@@ -45,6 +64,24 @@ export interface MorphBridge {
     readyVersion: () => Promise<string | null>;
     install: () => Promise<void>;
     onReady: (cb: (version: string | null) => void) => () => void;
+  };
+  logins: {
+    list: () => Promise<LoginView[]>;
+    /** An empty password on an existing login keeps the stored one. */
+    save: (login: { id?: number; label: string; username: string; password: string }) => Promise<void>;
+    remove: (id: number) => Promise<void>;
+    arm: (id: number) => Promise<void>;
+    cancel: () => Promise<void>;
+    state: () => Promise<LoginState>;
+    onState: (cb: (state: LoginState) => void) => () => void;
+    accessibility: () => Promise<{ trusted: boolean; platform: string }>;
+    openAccessibilitySettings: () => Promise<void>;
+    onOpenSettings: (cb: (tab: string) => void) => () => void;
+  };
+  tray: {
+    close: () => Promise<void>;
+    openMain: () => Promise<void>;
+    manage: () => Promise<void>;
   };
   writeClipboardFormatted: (markdown: string, target: Target) => Promise<void>;
   getHistory: (limit?: number, offset?: number) => Promise<RewriteRecord[]>;

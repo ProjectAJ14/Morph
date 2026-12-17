@@ -30,6 +30,13 @@ npm run electron:build # Production build
     installs. A failed install clears the tile and resets `isQuitting`. Only the "Check for
     Updates…" menu shows dialogs, and it points at the tile rather than installing.
     Self-check: `scripts/check-updates.cjs`
+  - `logins.ts` / `paste-sequence.ts` / `tray.ts` — menu-bar logins. Copy once, paste twice: a login's
+    username goes on the clipboard, the next ⌘V (seen by `uiohook-napi`, only while armed) swaps in the
+    password, the one after clears it. `paste-sequence.ts` is the pure state machine (self-checked);
+    `tray.ts` is the Tray + `#tray` popover window. Without macOS Accessibility it falls back to manual
+    mode (click the login again for the password)
+  - **Passwords never reach the renderer**: stored as `safeStorage`-encrypted blobs in the `logins` table;
+    `logins:list` returns `{id,label,username}` only, and an empty password on edit means "keep it"
 - **src/** — Renderer (React): UI components, Zustand store
   - `styles/tokens.css` — **the design system**; see below
   - `globals.css` — base + component classes, built entirely on those tokens

@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { TrayView } from "./components/TrayView";
 
 // The type system is part of the design system, so the faces ship with the app.
 // A desktop tool must not reach for a font CDN it may not be able to see —
@@ -14,6 +15,7 @@ import "./globals.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    {/* The menu-bar popover is the same bundle at #tray. */}
+    {location.hash === "#tray" ? <TrayView /> : <App />}
   </StrictMode>
 );
