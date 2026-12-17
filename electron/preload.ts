@@ -23,6 +23,37 @@ contextBridge.exposeInMainWorld("morph", {
     },
   },
 
+  // Logins: passwords go in (save) and never come back out
+  logins: {
+    list: (): Promise<unknown[]> => ipcRenderer.invoke("logins:list"),
+    save: (login: { id?: number; label: string; username: string; password: string }): Promise<void> =>
+      ipcRenderer.invoke("logins:save", login),
+    remove: (id: number): Promise<void> => ipcRenderer.invoke("logins:remove", id),
+    arm: (id: number): Promise<void> => ipcRenderer.invoke("logins:arm", id),
+    cancel: (): Promise<void> => ipcRenderer.invoke("logins:cancel"),
+    state: (): Promise<unknown> => ipcRenderer.invoke("logins:state"),
+    onState: (cb: (state: unknown) => void) => {
+      const listener = (_e: unknown, state: unknown) => cb(state);
+      ipcRenderer.on("logins:state", listener);
+      return () => { ipcRenderer.removeListener("logins:state", listener); };
+    },
+    accessibility: (): Promise<{ trusted: boolean; platform: string }> => ipcRenderer.invoke("logins:accessibility"),
+    openAccessibilitySettings: (): Promise<void> => ipcRenderer.invoke("logins:open-accessibility"),
+    /** Main window: "Manage logins" in the tray popover jumps to a Settings tab. */
+    onOpenSettings: (cb: (tab: string) => void) => {
+      const listener = (_e: unknown, tab: string) => cb(tab);
+      ipcRenderer.on("settings:open", listener);
+      return () => { ipcRenderer.removeListener("settings:open", listener); };
+    },
+  },
+
+  // Menu-bar popover
+  tray: {
+    close: (): Promise<void> => ipcRenderer.invoke("tray:close"),
+    openMain: (): Promise<void> => ipcRenderer.invoke("tray:open-main"),
+    manage: (): Promise<void> => ipcRenderer.invoke("tray:manage"),
+  },
+
   // Clipboard
   writeClipboardFormatted: (markdown: string, target: string): Promise<void> =>
     ipcRenderer.invoke("clipboard:write-formatted", markdown, target),

@@ -26,6 +26,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # install-app-deps rebuilds uiohook-napi from source on Linux, which needs the X11 headers.
+      - run: sudo apt-get update && sudo apt-get install -y libx11-dev libx11-xcb-dev libxt-dev libxtst-dev libxinerama-dev libxrandr-dev libxkbfile-dev libxcb-xkb-dev libxkbcommon-dev libxkbcommon-x11-dev
       - run: npm install
       - run: npm run check
       - run: npm run build

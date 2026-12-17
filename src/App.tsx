@@ -7,7 +7,7 @@ import { HistoryPanel } from "./components/HistoryPanel";
 import { Sidebar } from "./components/Sidebar";
 
 export default function App() {
-  const { loadConfig, loadHistory } = useAppStore();
+  const { loadConfig, loadHistory, openSettings } = useAppStore();
 
   useEffect(() => {
     loadConfig();
@@ -15,6 +15,8 @@ export default function App() {
     // index.html already set the attribute to avoid a flash; this re-applies it
     // so the native window frame gets the resolved --bg too.
     applyGround(readGround());
+    // The menu-bar popover's "Manage logins" asks for a Settings tab.
+    return window.morph?.logins?.onOpenSettings(openSettings);
   }, []);
 
   return (

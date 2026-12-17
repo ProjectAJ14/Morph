@@ -547,6 +547,68 @@ button.notice:hover { background: var(--mass); }
 .copied { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--spot); }
 
 /* ------------------------------------------------------------
+   LOGINS
+   The menu-bar popover (TrayView) and Settings -> Logins tab.
+   ------------------------------------------------------------ */
+.pop { width: 340px; background: var(--bg); border: 1px solid var(--line-2); display: flex; flex-direction: column; }
+.pop--fill { width: 100%; height: 100%; }
+.pop--fill .pop__list { flex: 1; max-height: none; }
+.pop__head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-4); }
+.pop__search { width: auto; margin: 0 var(--space-4) var(--space-2); padding: var(--space-2) var(--space-3); }
+.pop__list { display: flex; flex-direction: column; padding: var(--space-1) var(--space-2) var(--space-2); max-height: 296px; overflow-y: auto; }
+.pop__foot { display: flex; justify-content: space-between; padding: var(--space-2) var(--space-2); }
+.pop__notice { margin: 0 var(--space-2) var(--space-2); }
+
+.login { display: flex; align-items: center; gap: var(--space-3); width: 100%; text-align: left;
+  padding: var(--space-2) var(--space-2); background: transparent; border: 1px solid transparent; cursor: pointer; color: var(--ink);
+  transition: background var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease); }
+.login:hover { background: var(--panel); border-color: var(--line-2); }
+.login__mono { width: 28px; height: 28px; flex-shrink: 0; display: grid; place-items: center;
+  border: 1px solid var(--line-2); font-family: var(--font-disp); font-weight: var(--weight-bold); font-size: var(--text-sm); color: var(--dim); }
+.login__body { flex: 1; min-width: 0; }
+.login__label { display: block; font-size: var(--text-sm); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-tight); }
+.login__user { display: block; font-family: var(--font-mono); font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--faint);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.login__key { font-family: var(--font-mono); font-size: var(--text-micro); color: var(--faint-2); }
+.login.is-armed { border-color: var(--spot); background: var(--spot-soft); }
+.login.is-armed .login__mono { border-color: var(--spot); color: var(--spot); }
+
+/* the paste sequence: Username -> Password -> Cleared */
+.seq { margin: 0 var(--space-2) var(--space-2); padding: var(--space-3); border: 1px solid var(--line-2); background: var(--panel);
+  display: flex; flex-direction: column; gap: var(--space-3); }
+.seq__steps { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+.step { position: relative; display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-3); }
+.step::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--line-2); }
+.step + .step { padding-left: var(--space-2); }
+.step__what { font-size: var(--text-sm); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-tight); color: var(--faint); }
+.step__val { font-family: var(--font-mono); font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--faint-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.step.is-done::before { background: var(--dim); }
+.step.is-done .step__what { color: var(--dim); text-decoration: line-through; text-decoration-color: var(--faint-2); }
+.step.is-next::before { background: var(--spot); animation: fmt-breathe 1.4s ease-in-out infinite; transform-origin: left; }
+.step.is-next .step__what { color: var(--spot); }
+.step.is-next .step__val { color: var(--dim); }
+.seq__meta { display: flex; justify-content: space-between; align-items: center; }
+.seq__timer { height: 2px; background: var(--line); }
+.seq__timer > i { display: block; height: 100%; background: var(--faint-2); width: var(--left, 100%); transition: width 1s linear; }
+
+/* settings: logins tab */
+.creds { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.cred { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: var(--space-3);
+  padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+.cred__secret { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--faint-2); letter-spacing: .1em; }
+.cred__acts { display: flex; align-items: center; gap: var(--space-1); }
+.cred.is-editing { grid-template-columns: 1fr; gap: var(--space-4); background: var(--panel); padding: var(--space-4); margin: 0 calc(-1 * var(--space-4)); border: 1px solid var(--line-2); }
+.pw { position: relative; }
+.pw .input { padding-right: 44px; }
+.pw__eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.lock { display: flex; gap: var(--space-2); align-items: flex-start; }
+.lock svg { flex-shrink: 0; color: var(--spot); margin-top: 2px; }
+.notice--perm { border-left-color: var(--warning); }
+.notice--perm .notice__icon { color: var(--warning); }
+
+/* ------------------------------------------------------------
    MOTION
    Always honor prefers-reduced-motion: collapse the loops so
    content lands in its final state rather than never arriving.

@@ -15,6 +15,8 @@ import { getDb, insertRewrite, getHistory, deleteRewrite, clearHistory, closeDb 
 import { complete, PROVIDER_MODELS, PROVIDER_LABELS } from "./providers";
 import { writeFormatted } from "./clipboard-format";
 import { errorChain, issueUrl, Failure } from "./report";
+import { registerLoginIpc, disarm, isArmedSecret } from "./logins";
+import { createTray, hidePopover, getPopover } from "./tray";
 import { startUpdates, checkForUpdates, getReadyVersion, installUpdate } from "./updates";
 
 process.on("uncaughtException", (err) => console.error("[Morph] Uncaught exception:", err));
@@ -50,10 +52,14 @@ if (!gotTheLock) {
   });
 }
 
+/** The Morph window shortcut currently held, so changing it never unregisters the tray's. */
+let morphShortcut: string | null = null;
+
 function registerGlobalShortcut(shortcut: string): boolean {
-  globalShortcut.unregisterAll();
+  if (morphShortcut) globalShortcut.unregister(morphShortcut);
+  morphShortcut = null;
   try {
-    return globalShortcut.register(shortcut, () => {
+    const ok = globalShortcut.register(shortcut, () => {
       if (!mainWindow) return;
       if (mainWindow.isVisible() && mainWindow.isFocused()) {
         mainWindow.hide();
@@ -62,6 +68,8 @@ function registerGlobalShortcut(shortcut: string): boolean {
         mainWindow.focus();
       }
     });
+    if (ok) morphShortcut = shortcut;
+    return ok;
   } catch (err) {
     console.error("[Morph] Failed to register global shortcut:", err);
     return false;
@@ -205,7 +213,33 @@ function maskKey(key: string): string {
   return key ? "\u2022\u2022\u2022\u2022" + key.slice(-4) : "";
 }
 
+function showMain(): void {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+/** Only Morph's own two windows (main + tray popover) may use the logins and tray IPC. */
+const isOwnWindow = (wc: Electron.WebContents) =>
+  wc === mainWindow?.webContents || wc === getPopover()?.webContents;
+
 function setupIpcHandlers(): void {
+  registerLoginIpc(isOwnWindow);
+  ipcMain.handle("tray:close", (e) => { if (isOwnWindow(e.sender)) hidePopover(true); });
+  ipcMain.handle("tray:open-main", (e) => {
+    if (!isOwnWindow(e.sender)) return;
+    hidePopover();
+    showMain();
+  });
+  // "Manage logins": show the main window and have it open Settings on the Logins tab.
+  ipcMain.handle("tray:manage", (e) => {
+    if (!isOwnWindow(e.sender)) return;
+    hidePopover();
+    showMain();
+    mainWindow?.webContents.send("settings:open", "logins");
+  });
+
   // Clipboard in -> formatted for the target -> clipboard out
   ipcMain.handle("format:run", async (_event, target: Target) => {
     const config = readConfig();
@@ -217,6 +251,10 @@ function setupIpcHandlers(): void {
       // read* looks identical from here, and that one is a bug.
       if (!input.trim()) {
         throw new Error("Clipboard is empty. Copy the message you want to format first.");
+      }
+      // A login's password is on the clipboard mid-sequence: never send it to a provider or history.
+      if (isArmedSecret(input)) {
+        throw new Error("The clipboard holds a saved login's password. Paste it or cancel the login first.");
       }
       const systemPrompt = config.prompts[target];
       const output = await complete(config, systemPrompt, input);
@@ -255,7 +293,9 @@ function setupIpcHandlers(): void {
   ipcMain.handle("updates:install", (e) => { if (e.sender === mainWindow?.webContents) installUpdate(); });
   // Keeps the native frame (corners, resize repaint) on the active ground.
   ipcMain.handle("window:set-background", (_e, color: string) => {
-    if (/^#[0-9a-fA-F]{3,8}$/.test(color)) mainWindow?.setBackgroundColor(color);
+    if (/^#[0-9a-fA-F]{3,8}$/.test(color) && isOwnWindow(_e.sender)) {
+      BrowserWindow.fromWebContents(_e.sender)?.setBackgroundColor(color);
+    }
   });
 
   // Re-copy a past result, formatted for its original target
@@ -346,6 +386,8 @@ async function startApp(): Promise<void> {
     onRestartAborted: () => { isQuitting = false; },
   });
 
+  createTray();
+
   // Register global shortcut
   const config = readConfig();
   const registered = registerGlobalShortcut(config.globalShortcut);
@@ -360,6 +402,7 @@ app.on("before-quit", () => {
 });
 
 app.on("will-quit", () => {
+  disarm(); // never leave a password on the clipboard
   globalShortcut.unregisterAll();
   closeDb();
 });

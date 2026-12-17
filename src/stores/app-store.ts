@@ -6,12 +6,14 @@ type Status = { kind: "idle" } | { kind: "working"; target: Target } | { kind: "
 interface AppState {
   status: Status;
   settingsOpen: boolean;
+  settingsTab: string;
   historyOpen: boolean;
   history: RewriteRecord[];
   config: MorphConfig | null;
 
   runFormat: (target: Target) => Promise<void>;
   setSettingsOpen: (open: boolean) => void;
+  openSettings: (tab: string) => void;
   setHistoryOpen: (open: boolean) => void;
   loadHistory: () => Promise<void>;
   loadConfig: () => Promise<void>;
@@ -21,6 +23,7 @@ interface AppState {
 export const useAppStore = create<AppState>((set, get) => ({
   status: { kind: "idle" },
   settingsOpen: false,
+  settingsTab: "providers",
   historyOpen: false,
   history: [],
   config: null,
@@ -45,7 +48,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  setSettingsOpen: (open) => set({ settingsOpen: open }),
+  // A plain open forgets any tab openSettings() asked for, so it can't stick.
+  setSettingsOpen: (open) => set({ settingsOpen: open, settingsTab: "" }),
+  openSettings: (tab) => set({ settingsOpen: true, settingsTab: tab }),
   setHistoryOpen: (open) => set({ historyOpen: open }),
   clearStatus: () => set({ status: { kind: "idle" } }),
 

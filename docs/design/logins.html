@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="ink">
+<head>
+<meta charset="utf-8">
+<title>Morph · Logins — screen mockups</title>
+<!-- Same fonts and the same two stylesheets the app ships. Nothing below
+     names a raw hex: every colour is a role from tokens.css. -->
+<link rel="stylesheet" href="../../node_modules/@fontsource/archivo/600.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/archivo/800.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource-variable/jetbrains-mono/index.css">
+<link rel="stylesheet" href="../../src/globals.css">
+<style>
+  /* ---------- board: not part of the product, just the wall the screens hang on ---------- */
+  body { overflow: auto; background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px; }
+  .board { padding: var(--space-10) var(--space-10) 80px; display: flex; flex-direction: column; gap: 56px; max-width: 1240px; }
+  .board__head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-6); }
+  .board__head .sub { max-width: 62ch; margin-top: var(--space-2); }
+  .row { display: flex; gap: 40px; flex-wrap: wrap; align-items: flex-start; }
+  .frame { display: flex; flex-direction: column; gap: var(--space-3); }
+  .frame__note { max-width: 340px; }
+  .frame__note .sub { margin-top: var(--space-1); }
+
+  /* ---------- macOS menu bar strip ---------- */
+  .menubar { height: 26px; width: 340px; display: flex; justify-content: flex-end; align-items: center; gap: var(--space-4);
+    padding: 0 var(--space-3); background: var(--panel); border: 1px solid var(--line-2); border-bottom: 0;
+    font-size: var(--text-xs); color: var(--dim); }
+  .menubar__morph { position: relative; width: 22px; height: 20px; display: grid; place-items: center; color: var(--ink); }
+  .menubar__morph.is-open { background: var(--mass); }
+  .menubar__dot { position: absolute; top: 2px; right: 1px; width: 5px; height: 5px; background: var(--spot);
+    animation: fmt-breathe 1.4s ease-in-out infinite; }
+
+  /* ---------- tray popover ---------- */
+  .pop { width: 340px; background: var(--bg); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; }
+  .pop__head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-4); }
+  .pop__search { width: auto; margin: 0 var(--space-4) var(--space-2); padding: var(--space-2) var(--space-3); }
+  .pop__list { display: flex; flex-direction: column; padding: var(--space-1) var(--space-2) var(--space-2); max-height: 296px; overflow-y: auto; }
+  .pop__foot { display: flex; justify-content: space-between; padding: var(--space-2) var(--space-2); }
+
+  .login { display: flex; align-items: center; gap: var(--space-3); width: 100%; text-align: left;
+    padding: var(--space-2) var(--space-2); background: transparent; border: 1px solid transparent; cursor: pointer; color: var(--ink);
+    transition: background var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease); }
+  .login:hover { background: var(--panel); border-color: var(--line-2); }
+  .login__mono { width: 28px; height: 28px; flex-shrink: 0; display: grid; place-items: center;
+    border: 1px solid var(--line-2); font-family: var(--font-disp); font-weight: var(--weight-bold); font-size: var(--text-sm); color: var(--dim); }
+  .login__body { flex: 1; min-width: 0; }
+  .login__label { display: block; font-size: var(--text-sm); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-tight); }
+  .login__user { display: block; font-family: var(--font-mono); font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--faint);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .login__key { font-family: var(--font-mono); font-size: var(--text-micro); color: var(--faint-2); }
+  .login.is-armed { border-color: var(--spot); background: var(--spot-soft); }
+  .login.is-armed .login__mono { border-color: var(--spot); color: var(--spot); }
+
+  /* ---------- the paste sequence: the one memorable thing ---------- */
+  .seq { margin: 0 var(--space-2) var(--space-2); padding: var(--space-3); border: 1px solid var(--line-2); background: var(--panel);
+    display: flex; flex-direction: column; gap: var(--space-3); }
+  .seq__steps { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  .step { position: relative; display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-3); }
+  .step::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--line-2); }
+  .step + .step { padding-left: var(--space-2); }
+  .step__what { font-size: var(--text-sm); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-tight); color: var(--faint); }
+  .step__val { font-family: var(--font-mono); font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--faint-2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step.is-done::before { background: var(--dim); }
+  .step.is-done .step__what { color: var(--dim); text-decoration: line-through; text-decoration-color: var(--faint-2); }
+  .step.is-next::before { background: var(--spot); animation: fmt-breathe 1.4s ease-in-out infinite; transform-origin: left; }
+  .step.is-next .step__what { color: var(--spot); }
+  .step.is-next .step__val { color: var(--dim); }
+  .seq__meta { display: flex; justify-content: space-between; align-items: center; }
+  .seq__timer { height: 2px; background: var(--line); }
+  .seq__timer > i { display: block; height: 100%; background: var(--faint-2); width: var(--left, 100%); transition: width 1s linear; }
+
+  /* ---------- settings: logins tab ---------- */
+  .dialog--board { width: 520px; max-height: none; }
+  .creds { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+  .cred { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: var(--space-3);
+    padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+  .cred__secret { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--faint-2); letter-spacing: .1em; }
+  .cred__acts { display: flex; gap: var(--space-1); }
+  .cred.is-editing { grid-template-columns: 1fr; background: var(--panel); padding: var(--space-4); margin: 0 calc(-1 * var(--space-4)); border: 1px solid var(--line-2); }
+  .pw { position: relative; }
+  .pw .input { padding-right: 44px; }
+  .pw__eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  .lock { display: flex; gap: var(--space-2); align-items: flex-start; }
+  .lock svg { flex-shrink: 0; color: var(--spot); margin-top: 2px; }
+  .notice--perm { border-left-color: var(--warning); }
+  .notice--perm .notice__icon { color: var(--warning); }
+
+  .icon { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2M16 7l3 3M18.5 4.5l2 2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 21h20zM12 10v5M12 18v.5"/></symbol>
+  <symbol id="i-m" viewBox="0 0 24 24"><path d="M4 19V5l8 9 8-9v14"/></symbol>
+</svg>
+
+<main class="board">
+  <header class="board__head">
+    <div>
+      <span class="eyebrow">Morph · design review</span>
+      <h1 class="h1" style="margin-top:var(--space-2)">Logins: copy once, paste twice</h1>
+      <p class="sub">Pick a login from the menu bar. Your next ⌘V pastes the username, the one after pastes the password, then Morph empties the clipboard. Screens 1 and 2 are live: click a login, then press “Simulate ⌘V”.</p>
+    </div>
+    <div class="overlay-actions">
+      <button class="choice choice--sm" id="ground">Paper ground</button>
+    </div>
+  </header>
+
+  <!-- ===================== MENU BAR ===================== -->
+  <section class="row">
+    <div class="frame">
+      <span class="eyebrow">1 · Menu bar, idle</span>
+      <div>
+        <div class="menubar"><span>Wed 17 Dec</span><span class="menubar__morph is-open"><svg class="icon"><use href="#i-m"/></svg></span><span>10:42</span></div>
+        <div class="pop" id="pop">
+          <div class="pop__head">
+            <span class="eyebrow">Logins</span>
+            <span class="hint">⌘⇧L</span>
+          </div>
+          <input class="input pop__search" placeholder="Filter logins" aria-label="Filter logins">
+          <div class="pop__list" id="list"></div>
+          <div id="seqSlot"></div>
+          <div class="rule"></div>
+          <div class="pop__foot">
+            <button class="link-btn">Manage logins</button>
+            <button class="link-btn">Open Morph</button>
+          </div>
+        </div>
+      </div>
+      <div class="frame__note">
+        <p class="hint">Click the M in the menu bar, or ⌘⇧L from anywhere. Number keys 1–9 pick a login without the mouse. Picking one closes the popover.</p>
+      </div>
+    </div>
+
+    <div class="frame">
+      <span class="eyebrow">2 · Armed, waiting for pastes</span>
+      <div>
+        <div class="menubar"><span>Wed 17 Dec</span><span class="menubar__morph"><svg class="icon"><use href="#i-m"/></svg><i class="menubar__dot" id="trayDot"></i></span><span>10:42</span></div>
+        <div class="pop">
+          <div class="pop__head"><span class="eyebrow eyebrow--spot" id="armedEyebrow">Ready to paste</span><span class="hint">⌘⇧L</span></div>
+          <div class="pop__list">
+            <div class="login is-armed"><span class="login__mono" id="armMono">G</span><span class="login__body"><span class="login__label" id="armLabel">GitHub</span><span class="login__user" id="armUser">ajay@nonstop.dev</span></span></div>
+          </div>
+          <div class="seq">
+            <div class="seq__steps" id="steps">
+              <div class="step is-next"><span class="step__what">Username</span><span class="step__val" id="sUser">ajay@nonstop.dev</span></div>
+              <div class="step"><span class="step__what">Password</span><span class="step__val">••••••••</span></div>
+              <div class="step"><span class="step__what">Cleared</span><span class="step__val">clipboard empty</span></div>
+            </div>
+            <div class="seq__timer"><i id="timer"></i></div>
+            <div class="seq__meta">
+              <span class="hint" id="timeLeft">Clears in 60s if unused</span>
+              <span class="overlay-actions">
+                <button class="link-btn" id="sim">Simulate ⌘V</button>
+                <button class="link-btn link-btn--danger" id="cancel">Cancel</button>
+              </span>
+            </div>
+          </div>
+          <div class="rule"></div>
+          <div class="pop__foot"><button class="link-btn">Manage logins</button><button class="link-btn">Open Morph</button></div>
+        </div>
+      </div>
+      <div class="frame__note">
+        <p class="hint">The M gets a verdigris dot while a password is waiting on the clipboard, so you can see it without opening anything. No notification banners.</p>
+      </div>
+    </div>
+
+    <div class="frame">
+      <span class="eyebrow">3 · Menu bar, no logins yet</span>
+      <div>
+        <div class="menubar"><span>Wed 17 Dec</span><span class="menubar__morph is-open"><svg class="icon"><use href="#i-m"/></svg></span><span>10:42</span></div>
+        <div class="pop">
+          <div class="pop__head"><span class="eyebrow">Logins</span><span class="hint">⌘⇧L</span></div>
+          <div class="empty" style="height:180px">
+            <span class="empty__mark"><svg class="icon"><use href="#i-key"/></svg></span>
+            <span class="sub" style="text-align:center;max-width:26ch">Save a login and it shows up here, one click from any app.</span>
+            <button class="btn btn--ghost">Add a login</button>
+          </div>
+          <div class="rule"></div>
+          <div class="pop__foot"><span></span><button class="link-btn">Open Morph</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SETTINGS ===================== -->
+  <section class="row">
+    <div class="frame">
+      <span class="eyebrow">4 · Settings → Logins</span>
+      <div class="dialog dialog--board">
+        <div class="overlay-head">
+          <h2 class="h2">Settings</h2>
+          <button class="icon-btn" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="tabs">
+          <button class="tab">Providers</button><button class="tab">Prompts</button><button class="tab">General</button><button class="tab is-on">Logins</button>
+        </div>
+        <div class="rule"></div>
+        <div class="overlay-body">
+          <div class="lock">
+            <svg class="icon"><use href="#i-lock"/></svg>
+            <p class="sub">Saved on this Mac only, encrypted with your macOS Keychain. Morph never sends them anywhere, including to the AI provider.</p>
+          </div>
+
+          <div class="creds">
+            <div class="cred">
+              <span class="login__mono">G</span>
+              <span><span class="login__label">GitHub</span><span class="login__user">ajay@nonstop.dev</span></span>
+              <span class="cred__acts"><span class="cred__secret">••••••••</span>
+                <button class="icon-btn" aria-label="Edit GitHub"><svg class="icon"><use href="#i-pen"/></svg></button>
+                <button class="icon-btn" aria-label="Delete GitHub"><svg class="icon"><use href="#i-x"/></svg></button></span>
+            </div>
+
+            <div class="cred is-editing">
+              <div class="pair">
+                <label class="field"><span class="eyebrow">Name</span><input class="input" value="Jira (staging)"></label>
+                <label class="field"><span class="eyebrow">Username</span><input class="input input--mono" value="qa.admin"></label>
+              </div>
+              <label class="field"><span class="eyebrow">Password</span>
+                <span class="pw"><input class="input input--mono" type="password" value="hunter2hunter2"><button class="icon-btn pw__eye" aria-label="Show password"><svg class="icon"><use href="#i-eye"/></svg></button></span>
+              </label>
+              <div class="overlay-foot__actions" style="justify-content:flex-end">
+                <button class="btn btn--ghost">Cancel</button><button class="btn btn--brand">Save login</button>
+              </div>
+            </div>
+
+            <div class="cred">
+              <span class="login__mono">A</span>
+              <span><span class="login__label">Azure portal</span><span class="login__user">ajay.k@contoso.onmicrosoft.com</span></span>
+              <span class="cred__acts"><span class="cred__secret">••••••••</span>
+                <button class="icon-btn" aria-label="Edit Azure portal"><svg class="icon"><use href="#i-pen"/></svg></button>
+                <button class="icon-btn" aria-label="Delete Azure portal"><svg class="icon"><use href="#i-x"/></svg></button></span>
+            </div>
+          </div>
+
+          <button class="choice choice--block" style="justify-content:center"><svg class="icon"><use href="#i-plus"/></svg>Add a login</button>
+
+          <label class="field">
+            <span class="eyebrow">Clear the clipboard after</span>
+            <span class="choice-row">
+              <button class="choice choice--sm">30s</button><button class="choice choice--sm is-on">60s</button><button class="choice choice--sm">2 min</button>
+            </span>
+            <span class="hint">If you never paste the password, Morph empties the clipboard anyway.</span>
+          </label>
+        </div>
+      </div>
+      <div class="frame__note"><p class="hint">Edit opens in place, so the list never jumps to another screen. Delete asks once, inline: “Delete GitHub? It can't be undone.”</p></div>
+    </div>
+
+    <div class="frame">
+      <span class="eyebrow">5 · First use: permission</span>
+      <div class="dialog dialog--board" style="width:440px">
+        <div class="overlay-head"><h2 class="h2">Let Morph see ⌘V</h2></div>
+        <div class="rule"></div>
+        <div class="overlay-body">
+          <div class="notice notice--perm">
+            <svg class="icon notice__icon"><use href="#i-alert"/></svg>
+            <span class="notice__text">macOS tells no app when another app pastes. To swap the username for the password after your first ⌘V, Morph needs Accessibility access.</span>
+          </div>
+          <p class="sub">Morph only watches for ⌘V while a login is waiting, and stops after the second paste. It does not record anything you type.</p>
+          <ol class="sub" style="padding-left:var(--space-5);display:flex;flex-direction:column;gap:var(--space-1)">
+            <li>Open System Settings → Privacy &amp; Security → Accessibility</li>
+            <li>Turn on Morph</li>
+            <li>Come back here; this closes by itself</li>
+          </ol>
+        </div>
+        <div class="overlay-foot">
+          <button class="link-btn">Not now</button>
+          <button class="btn btn--brand">Open System Settings</button>
+        </div>
+      </div>
+      <div class="frame__note"><p class="hint">Without the permission the feature still works, one paste at a time: pick the login, paste the username, pick it again for the password.</p></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  // Mock data only. Board interactivity, not product code.
+  const LOGINS = [
+    { label: "GitHub", user: "ajay@nonstop.dev" },
+    { label: "Jira (staging)", user: "qa.admin" },
+    { label: "Azure portal", user: "ajay.k@contoso.onmicrosoft.com" },
+    { label: "AWS console", user: "morph-deploy" },
+    { label: "Figma", user: "design@nonstop.dev" },
+  ];
+  const $ = (id) => document.getElementById(id);
+  const list = $("list");
+  list.innerHTML = LOGINS.map((l, i) => `
+    <button class="login" data-i="${i}">
+      <span class="login__mono">${l.label[0]}</span>
+      <span class="login__body"><span class="login__label">${l.label}</span><span class="login__user">${l.user}</span></span>
+      <span class="login__key">${i + 1}</span>
+    </button>`).join("");
+
+  let stage = 0, left = 60, tick;
+  function render() {
+    [...$("steps").children].forEach((s, i) => {
+      s.classList.toggle("is-done", i < stage);
+      s.classList.toggle("is-next", i === stage && stage < 2);
+    });
+    $("armedEyebrow").textContent = stage === 0 ? "Next ⌘V: username" : stage === 1 ? "Next ⌘V: password" : "Done, clipboard cleared";
+    $("trayDot").style.display = stage < 2 ? "" : "none";
+    $("timer").style.setProperty("--left", (left / 60 * 100) + "%");
+    $("timeLeft").textContent = stage < 2 ? `Clears in ${left}s if unused` : "Nothing left on the clipboard";
+  }
+  function arm(i) {
+    const l = LOGINS[i];
+    $("armLabel").textContent = l.label; $("armMono").textContent = l.label[0];
+    $("armUser").textContent = l.user; $("sUser").textContent = l.user;
+    stage = 0; left = 60; clearInterval(tick);
+    tick = setInterval(() => { if (stage >= 2) return; left = Math.max(0, left - 1); if (!left) stage = 2; render(); }, 1000);
+    list.querySelectorAll(".login").forEach((b) => b.classList.toggle("is-armed", +b.dataset.i === i));
+    render();
+  }
+  list.addEventListener("click", (e) => { const b = e.target.closest(".login"); if (b) arm(+b.dataset.i); });
+  $("sim").onclick = () => { if (stage < 2) stage++; render(); };
+  $("cancel").onclick = () => { stage = 2; render(); };
+  $("ground").onclick = (e) => {
+    const html = document.documentElement, paper = html.dataset.mode !== "paper";
+    html.dataset.mode = paper ? "paper" : "ink";
+    e.target.textContent = paper ? "Ink ground" : "Paper ground";
+  };
+  arm(0);
+</script>
+</body>
+</html>
